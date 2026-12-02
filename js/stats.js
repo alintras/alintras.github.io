@@ -42,6 +42,6 @@ function initStats(target) {
     //updateScore();
     setInterval(() => {
         updateStay();
-        updateScore();
+        //updateScore();
     }, 1000);
 }
