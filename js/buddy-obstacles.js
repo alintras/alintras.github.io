@@ -16,7 +16,7 @@ function getObstacleRects() {
         '#search-input', '#engine-select', '#search-button', '#clock',
         '.search-results', '.dropdown-menu', 'details[open] > *:not(summary)', '.search-help summary',
         '.search-help', '#favorites-bar', '#favorites-sidebar',
-        '#greeting', '#signoff', '#site-results'
+        '#greeting', '#signoff', '#site-results', '#weather-widget'
     ];
 
     const elements = [];
