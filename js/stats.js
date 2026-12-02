@@ -17,7 +17,7 @@ function initStats(target) {
     // Struktur direkt sauber per JS anlegen (vermeidet unnötige IDs im DOM)
     el.innerHTML = '<span>stay: 0s</span> <span>| score: 0</span>';
     const stayEl = el.children[0];
-    const scoreEl = el.children[1];
+    //const scoreEl = el.children[1];
 
     // --- Stay length (live counter) ---
     function updateStay() {
