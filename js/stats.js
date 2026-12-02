@@ -30,15 +30,16 @@ function initStats(target) {
         }
     }
 
-    // --- Score (live counter) ---
+    /* --- Score (live counter) ---
     function updateScore() {
         if (scoreEl && typeof totalCoins !== 'undefined') {
             scoreEl.textContent = `| score: ${formatNumber(totalCoins)}`;
         }
     }
+    */
 
     updateStay();
-    updateScore();
+    //updateScore();
     setInterval(() => {
         updateStay();
         updateScore();
