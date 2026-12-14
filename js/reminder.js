@@ -8,15 +8,10 @@ function initReminder(options) {
     logStatsUrl: 'mc-status.json'
   }, options || {});
 
-  var dark = document.documentElement.classList.contains('dark') ||
-             document.body.classList.contains('dark') ||
-             document.body.classList.contains('dark-mode') ||
-             document.body.getAttribute('data-theme') === 'dark' ||
-             window.matchMedia('(prefers-color-scheme: dark)').matches;
-
-  var bg    = dark ? '#111' : '#fff';
-  var fg    = dark ? '#fff' : '#000';
-  var muted = dark ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.6)';
+  // Theme-Variablen aus style.js: wechselt live mit dem Toggle
+  var bg    = 'var(--bg, #fff)';
+  var fg    = 'var(--fg, #131313)';
+  var muted = 'color-mix(in srgb, ' + fg + ' 60%, transparent)';
 
   var bar = document.createElement('div');
   bar.id = 'mc-bottom-bar';
@@ -41,19 +36,16 @@ function initReminder(options) {
       '</div>' +
       '<div id="_mc-events" style="display:flex;flex-direction:column;gap:2px;max-height:120px;overflow-y:auto"></div>' +
     '</div>' +
-    '<div id="_mc-main-row" style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0">' +
-      '<span title="' + esc(opts.hostNote) + '" style="display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:help">' +
+    '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0">' +
+      '<span style="display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
         '<span id="_mc-dot" style="color:#888;flex-shrink:0">●</span>' +
         '<span id="_mc-status" style="overflow:hidden;text-overflow:ellipsis">minecraft ' + esc(opts.version) + ' · ?/' + esc(opts.maxPlayers) + '</span>' +
       '</span>' +
       '<span style="display:flex;align-items:center;gap:4px;flex-shrink:0">' +
-        '<button id="_mc-copy" type="button" title="' + esc(opts.hostNote) + '" style="' + btnBase + ';max-width:155px;overflow:hidden;text-overflow:ellipsis">' + esc(opts.ip) + '</button>' +
+        '<button id="_mc-copy" type="button" style="' + btnBase + ';max-width:155px;overflow:hidden;text-overflow:ellipsis">' + esc(opts.ip) + '</button>' +
         '<button id="_mc-toggle" type="button" style="' + btnBase + '">log</button>' +
         '<button id="_mc-collapse" type="button" title="minimize" style="' + btnBase + '">▾</button>' +
       '</span>' +
-    '</div>' +
-    '<div id="_mc-mini-row" style="display:none;justify-content:flex-end">' +
-      '<button id="_mc-expand" type="button" title="show mc status" style="' + btnBase + '">▴</button>' +
     '</div>';
 
   document.body.appendChild(bar);
@@ -64,29 +56,24 @@ function initReminder(options) {
     });
   }
 
+  var minimized = false;
   function setMinimized(min) {
-    var mainRow = document.getElementById('_mc-main-row');
-    var miniRow = document.getElementById('_mc-mini-row');
-    var panel   = document.getElementById('_mc-panel');
-    var togBtn  = document.getElementById('_mc-toggle');
-
+    minimized = min;
+    ['_mc-status', '_mc-copy', '_mc-toggle'].forEach(function(id) {
+      document.getElementById(id).style.display = min ? 'none' : '';
+    });
     if (min) {
-      panel.style.display = 'none';
-      togBtn.textContent = 'log';
-      mainRow.style.display = 'none';
-      miniRow.style.display = 'flex';
-      bar.style.left = 'auto';
-      bar.style.borderLeft = '1px solid ' + fg;
-      bar.style.padding = '4px 6px';
-      localStorage.setItem('mcBarMinimized', '1');
-    } else {
-      miniRow.style.display = 'none';
-      mainRow.style.display = 'flex';
-      bar.style.left = '0';
-      bar.style.borderLeft = 'none';
-      bar.style.padding = '6px 10px';
-      localStorage.removeItem('mcBarMinimized');
+      document.getElementById('_mc-panel').style.display = 'none';
+      document.getElementById('_mc-toggle').textContent = 'log';
     }
+    var btn = document.getElementById('_mc-collapse');
+    btn.textContent = min ? '▴' : '▾';
+    btn.title = min ? 'show mc status' : 'minimize';
+    bar.style.left = min ? 'auto' : '0';
+    bar.style.borderLeft = min ? '1px solid ' + fg : 'none';
+    bar.style.padding = min ? '4px 6px' : '6px 10px';
+    if (min) localStorage.setItem('mcBarMinimized', '1');
+    else localStorage.removeItem('mcBarMinimized');
   }
 
   if (localStorage.getItem('mcBarMinimized') === '1') {
@@ -94,11 +81,7 @@ function initReminder(options) {
   }
 
   document.getElementById('_mc-collapse').addEventListener('click', function() {
-    setMinimized(true);
-  });
-
-  document.getElementById('_mc-expand').addEventListener('click', function() {
-    setMinimized(false);
+    setMinimized(!minimized);
   });
 
   var curOnline = '?', curMax = opts.maxPlayers, curVer = opts.version;
@@ -161,7 +144,6 @@ function initReminder(options) {
         if (j.stats) {
           var arr = [];
           if (typeof j.stats.totalPlayers === 'number') arr.push('total players: ' + j.stats.totalPlayers);
-          //if (j.stats.topPlaytime) arr.push('top: ' + j.stats.topPlaytime);
           //if (j.stats.updated) arr.push('upd ' + j.stats.updated);
           st.textContent = arr.join(' · ');
         }
@@ -175,11 +157,11 @@ function initReminder(options) {
             '</div>';
           }).join('');
         } else {
-          ev.innerHTML = '<span style="color:' + muted + '">no recent joins/leaves</span>';
+          ev.innerHTML = '<span style="color:' + muted + '">no joins/leaves today</span>';
         }
       })
       .catch(function() {
-        ev.innerHTML = '<span style="color:' + muted + '">no mc-status.json found yet</span>';
+        ev.innerHTML = '<span style="color:' + muted + '">log unavailable</span>';
       });
   }
 }
