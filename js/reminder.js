@@ -161,8 +161,8 @@ function initReminder(options) {
         if (j.stats) {
           var arr = [];
           if (typeof j.stats.totalPlayers === 'number') arr.push('players: ' + j.stats.totalPlayers);
-          if (j.stats.topPlaytime) arr.push('top: ' + j.stats.topPlaytime);
-          if (j.stats.updated) arr.push('upd ' + j.stats.updated);
+          //if (j.stats.topPlaytime) arr.push('top: ' + j.stats.topPlaytime);
+          //if (j.stats.updated) arr.push('upd ' + j.stats.updated);
           st.textContent = arr.join(' · ');
         }
         if (Array.isArray(j.events) && j.events.length) {
