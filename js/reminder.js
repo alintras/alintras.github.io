@@ -5,7 +5,8 @@ function initReminder(options) {
     maxPlayers: 5,
     hostNote: 'hosted on a 1GB RAM netbook on my desk',
     statusUrl: 'https://api.mcsrvstat.us/3/' + encodeURIComponent('alintras.duckdns.org'),
-    logStatsUrl: 'mc-status.json'
+    logStatsUrl: 'mc-status.json',
+    rareUrl: 'mc-rare.json'
   }, options || {});
 
   // Theme-Variablen aus style.js: wechselt live mit dem Toggle
@@ -84,6 +85,47 @@ function initReminder(options) {
     setMinimized(!minimized);
   });
 
+  // Minecraft-Tooltip fuer rare events (hover / tap)
+  var MC = { WHITE: '#ffffff', GRAY: '#aaaaaa', YELLOW: '#ffff55', AQUA: '#55ffff', GREEN: '#55ff55', DARK_PURPLE: '#aa00aa', GOLD: '#ffaa00' };
+  var tips = [];
+  var tip = document.createElement('div');
+  Object.assign(tip.style, {
+    display: 'none', position: 'fixed', zIndex: '10000', pointerEvents: 'none',
+    background: '#100010', border: '2px solid #2a0a5e', padding: '5px 8px',
+    fontFamily: 'Courier New, monospace', fontSize: '0.82em', maxWidth: '90vw'
+  });
+  document.body.appendChild(tip);
+
+  function partStyle(p, color) {
+    return 'color:' + color + (p.i ? ';font-style:italic' : '');
+  }
+  function renderPart(p) {
+    var mc = MC[p.c] || MC.WHITE;
+    if (!p.h) return '<span style="color:' + muted + '">' + esc(p.t) + '</span>';
+    tips.push(p.h);
+    // MC-Farbe mit fg mischen, damit sie auch im hellen Theme lesbar bleibt
+    return '<span data-tip="' + (tips.length - 1) + '" style="cursor:help;' +
+      partStyle(p, 'color-mix(in srgb, ' + mc + ' 60%, ' + fg + ')') + '">' + esc(p.t) + '</span>';
+  }
+  function showTip(e) {
+    var el = e.target.closest('[data-tip]');
+    if (!el) { tip.style.display = 'none'; return; }
+    tip.innerHTML = tips[el.getAttribute('data-tip')].map(function(l) {
+      return '<div style="' + partStyle(l, MC[l.c] || MC.WHITE) + '">' + esc(l.t) + '</div>';
+    }).join('');
+    tip.style.display = 'block';
+    var r = el.getBoundingClientRect();
+    tip.style.left = Math.max(4, Math.min(r.left, window.innerWidth - tip.offsetWidth - 4)) + 'px';
+    tip.style.top = Math.max(4, r.top - tip.offsetHeight - 4) + 'px';
+  }
+  var evBox = document.getElementById('_mc-events');
+  evBox.addEventListener('mouseover', showTip);
+  evBox.addEventListener('click', showTip);
+  evBox.addEventListener('mouseleave', function() { tip.style.display = 'none'; });
+  evBox.addEventListener('scroll', function() { tip.style.display = 'none'; });
+  document.getElementById('_mc-toggle').addEventListener('click', function() { tip.style.display = 'none'; });
+  document.getElementById('_mc-collapse').addEventListener('click', function() { tip.style.display = 'none'; });
+
   var curOnline = '?', curMax = opts.maxPlayers, curVer = opts.version;
   function upd() {
     var el = document.getElementById('_mc-status');
@@ -138,17 +180,37 @@ function initReminder(options) {
   function loadDetails() {
     var ev = document.getElementById('_mc-events'), st = document.getElementById('_mc-stats');
     ev.innerHTML = '<span style="color:' + muted + '">loading log...</span>';
+    var rare = fetch(opts.rareUrl, { cache: 'no-store' })
+      .then(function(r) { if (!r.ok) throw 0; return r.json(); })
+      .catch(function() { return { events: [] }; });
     fetch(opts.logStatsUrl, { cache: 'no-store' })
       .then(function(r) { if (!r.ok) throw 0; return r.json(); })
-      .then(function(j) {
+      .then(function(j) { return rare.then(function(x) {
         if (j.stats) {
           var arr = [];
           if (typeof j.stats.totalPlayers === 'number') arr.push('total players: ' + j.stats.totalPlayers);
           //if (j.stats.updated) arr.push('upd ' + j.stats.updated);
           st.textContent = arr.join(' · ');
         }
-        if (Array.isArray(j.events) && j.events.length) {
-          ev.innerHTML = j.events.slice(-8).reverse().map(function(e) {
+        // alles nur von heute; joins haben nur "HH:MM", rare events haben ts
+        var all = (j.events || []).map(function(e) {
+          var t = String(e.time || '0:0').split(':');
+          return Object.assign({ ts: new Date().setHours(+t[0], +t[1], 0, 0) }, e);
+        }).concat((x.events || []).filter(function(e) {
+          return new Date(e.ts).toDateString() === new Date().toDateString();
+        })).sort(function(a, b) { return a.ts - b.ts; });
+        tip.style.display = 'none';
+        tips = [];
+        if (all.length) {
+          ev.innerHTML = all.slice(-20).reverse().map(function(e) {
+            if (e.type === 'rare') {
+              return '<div style="display:flex;gap:8px">' +
+                '<span style="color:' + muted + '">' + esc(e.time) + '</span>' +
+                '<span style="color:#f1a80a;font-weight:bold">★</span>' +
+                '<span>' + esc(e.player) + ' ' + (e.parts ? e.parts.map(renderPart).join('') :
+                  '<span style="color:' + muted + '">' + esc(e.text) + '</span>') + '</span>' +
+              '</div>';
+            }
             var join = e.type === 'join';
             return '<div style="display:flex;gap:8px;white-space:nowrap">' +
               '<span style="color:' + muted + '">' + esc(e.time || '--:--') + '</span>' +
@@ -157,9 +219,9 @@ function initReminder(options) {
             '</div>';
           }).join('');
         } else {
-          ev.innerHTML = '<span style="color:' + muted + '">no joins/leaves today</span>';
+          ev.innerHTML = '<span style="color:' + muted + '">nothing today</span>';
         }
-      })
+      }); })
       .catch(function() {
         ev.innerHTML = '<span style="color:' + muted + '">log unavailable</span>';
       });
