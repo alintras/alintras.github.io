@@ -206,7 +206,7 @@ function initReminder(options) {
             if (e.type === 'rare') {
               return '<div style="display:flex;gap:8px">' +
                 '<span style="color:' + muted + '">' + esc(e.time) + '</span>' +
-                '<span style="color:#f1a80a;font-weight:bold">★</span>' +
+                '<span style="color:#f1a80a;font-weight:bold;width:1ch;text-align:center;flex-shrink:0">★</span>' +
                 '<span>' + esc(e.player) + ' ' + (e.parts ? e.parts.map(renderPart).join('') :
                   '<span style="color:' + muted + '">' + esc(e.text) + '</span>') + '</span>' +
               '</div>';
@@ -214,7 +214,7 @@ function initReminder(options) {
             var join = e.type === 'join';
             return '<div style="display:flex;gap:8px;white-space:nowrap">' +
               '<span style="color:' + muted + '">' + esc(e.time || '--:--') + '</span>' +
-              '<span style="color:' + (join ? '#2ecc71' : '#e74c3c') + ';font-weight:bold">' + (join ? '+' : '-') + '</span>' +
+              '<span style="color:' + (join ? '#2ecc71' : '#e74c3c') + ';font-weight:bold;width:1ch;text-align:center;flex-shrink:0">' + (join ? '+' : '-') + '</span>' +
               '<span>' + esc(e.player) + ' <span style="color:' + muted + '">' + (join ? 'joined' : 'left') + '</span></span>' +
             '</div>';
           }).join('');
