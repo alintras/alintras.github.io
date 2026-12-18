@@ -49,24 +49,33 @@ document.getElementById("theme-toggle").addEventListener("click", toggleTheme);
 async function fetchLatestCommit(username, repo) {
     const messageElement = document.getElementById('commit-message');
     const dateElement = document.getElementById('commit-date');
-  
-    try {
-      const response = await fetch(`https://api.github.com/repos/${username}/${repo}/commits`);
-      if (!response.ok) throw new Error('Network response was not ok');
-      
-      const data = await response.json();
-      const lastCommit = data.find(c =>
-        c && c.commit && c.commit.message &&
-        !c.commit.message.trim().startsWith('mc:')
-      ) || data[0];
 
-      if (!lastCommit) return;
-  
-      messageElement.textContent = lastCommit.commit.message;
-      
+    try {
+      const response = await fetch(
+        `https://api.github.com/repos/${username}/${repo}/commits?per_page=100`,
+        { cache: 'no-store' }
+      );
+      if (!response.ok) throw new Error('Network response was not ok');
+
+      const data = await response.json();
+      const lastCommit = Array.isArray(data)
+        ? data.find(c => {
+            const rawMsg = c?.commit?.message;
+            if (!rawMsg) return false;
+            const firstLine = rawMsg.split('\n')[0].trim().toLowerCase();
+            return !firstLine.startsWith('mc:') && !firstLine.includes('mc-status.json');
+          })
+        : null;
+
+      if (!lastCommit) {
+        messageElement.textContent = 'No recent non-status commits.';
+        return;
+      }
+
+      messageElement.textContent = lastCommit.commit.message.split('\n')[0];
+
       const commitDate = new Date(lastCommit.commit.author.date);
       dateElement.textContent = `(${commitDate.toLocaleDateString()})`;
-  
     } catch (error) {
       console.error('Error fetching GitHub commit:', error);
       messageElement.textContent = 'Failed to load update.';
