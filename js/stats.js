@@ -8,26 +8,36 @@ function initStats(target) {
         safeStorage.setItem('visitStart', Date.now());
     }
 
-    // Grund-Styling + nowrap, damit auf Mobile nichts mitten im Text umbricht
+    // Styling + nowrap
     el.style.fontFamily = 'Courier New, monospace';
     el.style.fontSize = '0.85em';
     el.style.whiteSpace = 'nowrap';
     el.style.display = 'inline-block';
 
-    // Struktur direkt sauber per JS anlegen (vermeidet unnötige IDs im DOM)
-    el.innerHTML = '<span>stay: 0s</span> <span>| score: 0</span>';
+    el.innerHTML = '<span>stay: 0s</span>';
     const stayEl = el.children[0];
     //const scoreEl = el.children[1];
 
-    // --- Stay length (live counter) ---
     function updateStay() {
-        var start = parseInt(safeStorage.getItem('visitStart'), 10);
-        var elapsed = Math.floor((Date.now() - start) / 1000);
-        var m = Math.floor(elapsed / 60);
-        var s = elapsed % 60;
-        if (stayEl) {
-            stayEl.textContent = 'stay: ' + (m > 0 ? m + 'm ' : '') + s + 's';
+        if (!stayEl) return;
+    
+        var start = Number.parseInt(safeStorage.getItem('visitStart'), 10);
+        if (!Number.isFinite(start)) {
+            stayEl.textContent = 'stay: 0s';
+            return;
         }
+    
+        var elapsed = Math.max(0, Math.floor((Date.now() - start) / 1000));
+        var h = Math.floor(elapsed / 3600);
+        var m = Math.floor((elapsed % 3600) / 60);
+        var s = elapsed % 60;
+    
+        var parts = [];
+        if (h > 0) parts.push(h + 'h');
+        if (m > 0) parts.push(m + 'm');
+        parts.push(s + 's');
+    
+        stayEl.textContent = 'stay: ' + parts.join(' ');
     }
 
     /* --- Score (live counter) ---
