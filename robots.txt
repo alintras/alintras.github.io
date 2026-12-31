@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
 
-# Link to your sitemap to help crawlers find it
-Sitemap: https://alintras.github.io/sitemap.xml
+Sitemap: https://alintras.is-a.dev/sitemap.xml
